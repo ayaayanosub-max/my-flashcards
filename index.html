@@ -284,4 +284,954 @@
           <div style="flex: 1 1 150px;">
             <label for="listFolderSelect">フォルダ</label>
             <select id="listFolderSelect"></select>
-          </
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <label for="listSearchInput">キーワード検索（表・裏）</label>
+          <input type="search" id="listSearchInput" placeholder="例：リソソーム、ステロイド" />
+        </div>
+        <div class="row" style="margin-top: 10px; justify-content: space-between;">
+          <span class="muted" id="listCountLabel">0件</span>
+          <div class="row">
+            <button class="sm" id="toggleAllBacksBtn" type="button">裏面を隠す</button>
+            <button class="sm soft" id="loadMoreListBtn" type="button">さらに表示</button>
+          </div>
+        </div>
+      </div>
+      <div id="listContainer"></div>
+    </section>
+
+    <!-- 追加タブ -->
+    <section id="tab-import" class="hidden">
+      <div class="panel">
+        <div class="row" style="gap: 10px;">
+          <div style="flex: 1 1 160px;">
+            <label for="importSubjectSelect">取り込み先：科目</label>
+            <select id="importSubjectSelect"></select>
+          </div>
+          <div style="flex: 1 1 160px;">
+            <label for="importFolderSelect">取り込み先：フォルダ</label>
+            <select id="importFolderSelect"></select>
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <label for="importText">メモ貼り付け（1行目＝表、2行目以降＝裏、空行で次カード）</label>
+          <textarea id="importText" placeholder="例：&#10;滑面小胞体の働き三つ&#10;カルシウムの貯蔵、脂質の合成、ステロイド合成&#10;&#10;リソソームは何性？&#10;酸性"></textarea>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <button id="previewBtn" type="button">プレビュー</button>
+          <button class="primary" id="importBtn" type="button">カードを追加</button>
+        </div>
+        <div id="importPreview" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- フォルダタブ -->
+    <section id="tab-folders" class="hidden">
+      <div class="panel">
+        <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">科目（大フォルダ）を追加</div>
+        <div class="row">
+          <input type="text" id="newSubjectName" placeholder="例：細胞生物学、薬理学" style="flex: 1;" />
+          <button class="primary" id="addSubjectBtn" type="button">追加</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <div style="font-size: 14px; font-weight: 700;">科目内のフォルダ管理</div>
+          <div class="row">
+            <button id="renameSubjectBtn" type="button">科目名変更</button>
+          </div>
+        </div>
+        <label for="manageSubjectSelect">対象科目</label>
+        <select id="manageSubjectSelect" style="margin-bottom: 10px;"></select>
+
+        <div class="row" style="margin-bottom: 12px;">
+          <input type="text" id="newFolderName" placeholder="新しいフォルダ名" style="flex: 1;" />
+          <button class="primary" id="addFolderBtn" type="button">フォルダ追加</button>
+        </div>
+
+        <div id="folderList"></div>
+
+        <hr class="divider" />
+        <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">フォルダ統合（同一科目内）</div>
+        <div class="row" style="gap: 8px;">
+          <div style="flex: 1 1 140px;">
+            <label for="mergeSourceSelect">統合元（消去・移動元）</label>
+            <select id="mergeSourceSelect"></select>
+          </div>
+          <div style="flex: 1 1 140px;">
+            <label for="mergeTargetSelect">統合先（残す側）</label>
+            <select id="mergeTargetSelect"></select>
+          </div>
+        </div>
+        <button class="soft" id="mergeFolderBtn" type="button" style="margin-top: 10px;">統合する</button>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <div style="font-size: 14px; font-weight: 700;">ゴミ箱（<span id="trashCount">0</span>枚）</div>
+          <button class="danger" id="emptyTrashBtn" type="button">ゴミ箱を空にする</button>
+        </div>
+        <div id="trashList"></div>
+      </div>
+    </section>
+
+    <!-- バックアップタブ -->
+    <section id="tab-backup" class="hidden">
+      <div class="panel">
+        <div style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">JSONバックアップ</div>
+        <p class="muted" style="margin-top: 0;">
+          操作内容は自動で端末内に保存されます。週1回や大量追加後にJSONを書き出して「ファイル」アプリやクラウドに保存しておくと安心です。
+        </p>
+        <div class="row">
+          <button class="primary" id="exportJsonBtn" type="button">JSONを書き出す</button>
+          <button class="soft" id="importJsonBtn" type="button">JSONを読み込む</button>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 一覧用モーダル（編集・移動） -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div id="modalEditView" class="hidden">
+        <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">カードを編集</div>
+        <label for="modalFront">表面</label>
+        <textarea id="modalFront" style="min-height: 70px;"></textarea>
+        <label for="modalBack" style="margin-top: 8px;">裏面</label>
+        <textarea id="modalBack" style="min-height: 100px;"></textarea>
+        <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+          <button type="button" id="modalCloseBtn">キャンセル</button>
+          <button class="primary" type="button" id="modalSaveEditBtn">保存</button>
+        </div>
+      </div>
+
+      <div id="modalMoveView" class="hidden">
+        <div style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">フォルダ移動（同じ科目内）</div>
+        <div class="muted" id="modalMoveCardTitle" style="margin-bottom: 10px;"></div>
+        <div class="move-grid" id="modalMoveButtons"></div>
+        <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+          <button type="button" id="modalMoveCloseBtn">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="tabbar">
+    <button class="active" data-tab="study" type="button">学習</button>
+    <button data-tab="list" type="button">一覧</button>
+    <button data-tab="import" type="button">追加</button>
+    <button data-tab="folders" type="button">フォルダ</button>
+    <button data-tab="backup" type="button">保存</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "my_flashcards_v2_state";
+    const LIST_PAGE_SIZE = 50;
+
+    function uid(prefix = "id") {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function defaultState() {
+      const subjId = uid("subj");
+      const folderId = uid("fld");
+      const reviewId = uid("fld");
+      return {
+        subjects: [{ id: subjId, name: "一般（デフォルト）" }],
+        folders: [
+          { id: folderId, subjectId: subjId, name: "未分類" },
+          { id: reviewId, subjectId: subjId, name: "要復習" }
+        ],
+        cards: [
+          {
+            id: uid("crd"),
+            subjectId: subjId,
+            folderId,
+            front: "滑面小胞体の働き三つ",
+            back: "カルシウムの貯蔵、脂質の合成、ステロイド合成",
+            trashed: false
+          },
+          {
+            id: uid("crd"),
+            subjectId: subjId,
+            folderId,
+            front: "リソソームは何性？",
+            back: "酸性",
+            trashed: false
+          }
+        ],
+        ui: {
+          activeTab: "study",
+          studySubjectId: subjId,
+          studyFolderId: folderId,
+          manageSubjectId: subjId,
+          listSubjectId: "ALL",
+          listFolderId: "ALL",
+          listShowBacks: true,
+          queue: [],
+          queueIndex: 0,
+          showBack: false
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        const state = {
+          subjects: Array.isArray(parsed.subjects) && parsed.subjects.length ? parsed.subjects : base.subjects,
+          folders: Array.isArray(parsed.folders) && parsed.folders.length ? parsed.folders : base.folders,
+          cards: Array.isArray(parsed.cards) ? parsed.cards : [],
+          ui: { ...base.ui, ...(parsed.ui || {}) }
+        };
+        const fallbackSubj = state.subjects[0].id;
+        state.folders = state.folders.map(f => ({ ...f, subjectId: f.subjectId || fallbackSubj }));
+        const folderMap = new Map(state.folders.map(f => [f.id, f]));
+        const fallbackFolder = state.folders.find(f => f.subjectId === fallbackSubj) || state.folders[0];
+        state.cards = state.cards.map(c => {
+          const fld = folderMap.get(c.folderId) || fallbackFolder;
+          return {
+            ...c,
+            folderId: fld.id,
+            subjectId: fld.subjectId,
+            trashed: Boolean(c.trashed)
+          };
+        });
+        return state;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let listLimit = LIST_PAGE_SIZE;
+    let modalCardId = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateHeaderStats();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function updateHeaderStats() {
+      const activeCount = state.cards.filter(c => !c.trashed).length;
+      document.getElementById("headerStats").textContent = `${activeCount}枚 / ${state.subjects.length}科目`;
+    }
+
+    function getFoldersBySubject(subjectId) {
+      return state.folders.filter(f => f.subjectId === subjectId);
+    }
+
+    function getQueueCards() {
+      const map = new Map(state.cards.filter(c => !c.trashed).map(c => [c.id, c]));
+      return state.ui.queue.map(id => map.get(id)).filter(Boolean);
+    }
+
+    function rebuildQueue(shuffle = false, preferredCardId = null) {
+      const list = state.cards.filter(
+        c => !c.trashed && c.subjectId === state.ui.studySubjectId && c.folderId === state.ui.studyFolderId
+      );
+      const ids = list.map(c => c.id);
+      if (shuffle) {
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+      }
+      state.ui.queue = ids;
+      const foundIdx = preferredCardId ? ids.indexOf(preferredCardId) : -1;
+      state.ui.queueIndex = foundIdx >= 0 ? foundIdx : 0;
+      state.ui.showBack = false;
+      document.getElementById("editArea").classList.add("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function syncSelects() {
+      const subjOpts = state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+      const studySubj = document.getElementById("studySubjectSelect");
+      const importSubj = document.getElementById("importSubjectSelect");
+      const manageSubj = document.getElementById("manageSubjectSelect");
+      const listSubj = document.getElementById("listSubjectSelect");
+
+      if (!state.subjects.some(s => s.id === state.ui.studySubjectId)) {
+        state.ui.studySubjectId = state.subjects[0].id;
+      }
+      if (!state.subjects.some(s => s.id === state.ui.manageSubjectId)) {
+        state.ui.manageSubjectId = state.subjects[0].id;
+      }
+
+      studySubj.innerHTML = subjOpts;
+      importSubj.innerHTML = subjOpts;
+      manageSubj.innerHTML = subjOpts;
+
+      studySubj.value = state.ui.studySubjectId;
+      importSubj.value = state.ui.studySubjectId;
+      manageSubj.value = state.ui.manageSubjectId;
+
+      fillFolderSelect("studyFolderSelect", state.ui.studySubjectId, state.ui.studyFolderId, (val) => {
+        state.ui.studyFolderId = val;
+      });
+      fillFolderSelect("importFolderSelect", importSubj.value, null);
+      fillMergeSelects(state.ui.manageSubjectId);
+
+      // 一覧タブ用セレクト
+      listSubj.innerHTML = `<option value="ALL">すべての科目</option>` + subjOpts;
+      if (state.ui.listSubjectId !== "ALL" && !state.subjects.some(s => s.id === state.ui.listSubjectId)) {
+        state.ui.listSubjectId = "ALL";
+      }
+      listSubj.value = state.ui.listSubjectId;
+      syncListFolderSelect();
+    }
+
+    function syncListFolderSelect() {
+      const sel = document.getElementById("listFolderSelect");
+      const subjId = state.ui.listSubjectId;
+      const folders = subjId === "ALL" ? state.folders : getFoldersBySubject(subjId);
+      const subjMap = new Map(state.subjects.map(s => [s.id, s.name]));
+      sel.innerHTML = `<option value="ALL">すべてのフォルダ</option>` + folders.map(f => {
+        const label = subjId === "ALL" ? `${subjMap.get(f.subjectId) || ""} / ${f.name}` : f.name;
+        return `<option value="${f.id}">${escapeHtml(label)}</option>`;
+      }).join("");
+      if (state.ui.listFolderId !== "ALL" && !folders.some(f => f.id === state.ui.listFolderId)) {
+        state.ui.listFolderId = "ALL";
+      }
+      sel.value = state.ui.listFolderId;
+    }
+
+    function fillFolderSelect(selectId, subjectId, preferredId, onFix) {
+      const sel = document.getElementById(selectId);
+      const folders = getFoldersBySubject(subjectId);
+      if (!folders.length) {
+        const f = { id: uid("fld"), subjectId, name: "未分類" };
+        state.folders.push(f);
+        folders.push(f);
+      }
+      sel.innerHTML = folders.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join("");
+      const target = folders.some(f => f.id === preferredId) ? preferredId : folders[0].id;
+      sel.value = target;
+      if (onFix) onFix(target);
+    }
+
+    function fillMergeSelects(subjectId) {
+      const folders = getFoldersBySubject(subjectId);
+      const opts = folders.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join("");
+      const src = document.getElementById("mergeSourceSelect");
+      const dst = document.getElementById("mergeTargetSelect");
+      src.innerHTML = opts;
+      dst.innerHTML = opts;
+      if (folders.length > 1) dst.selectedIndex = 1;
+    }
+
+    function renderStudy() {
+      const queue = getQueueCards();
+      if (state.ui.queueIndex >= queue.length) state.ui.queueIndex = 0;
+
+      const emptyEl = document.getElementById("studyEmpty");
+      const boxEl = document.getElementById("studyCardBox");
+      const progEl = document.getElementById("studyProgress");
+
+      if (!queue.length) {
+        emptyEl.classList.remove("hidden");
+        boxEl.classList.add("hidden");
+        progEl.textContent = "0 / 0";
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      boxEl.classList.remove("hidden");
+
+      const card = queue[state.ui.queueIndex];
+      const subj = state.subjects.find(s => s.id === card.subjectId);
+      const fld = state.folders.find(f => f.id === card.folderId);
+
+      progEl.textContent = `${state.ui.queueIndex + 1} / ${queue.length}`;
+      document.getElementById("cardLocation").textContent = `${subj ? subj.name : ""} / ${fld ? fld.name : ""}`;
+      document.getElementById("cardFront").textContent = card.front;
+      document.getElementById("cardBack").textContent = card.back;
+
+      const backWrap = document.getElementById("cardBackWrap");
+      const moveArea = document.getElementById("moveArea");
+      const hint = document.getElementById("cardHint");
+
+      if (state.ui.showBack) {
+        backWrap.classList.remove("hidden");
+        moveArea.classList.remove("hidden");
+        hint.textContent = "タップで表面へ";
+        renderMoveButtons(card);
+      } else {
+        backWrap.classList.add("hidden");
+        moveArea.classList.add("hidden");
+        hint.textContent = "タップで裏面";
+      }
+    }
+
+    function renderMoveButtons(card) {
+      const sameSubjectFolders = getFoldersBySubject(card.subjectId);
+      const wrap = document.getElementById("moveButtons");
+      wrap.innerHTML = "";
+      sameSubjectFolders.forEach(f => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "move-btn";
+        btn.textContent = f.id === card.folderId ? `${f.name}（現在）` : f.name;
+        btn.addEventListener("click", () => {
+          card.folderId = f.id;
+          state.ui.queue.splice(state.ui.queueIndex, 1);
+          const remaining = getQueueCards();
+          if (state.ui.queueIndex >= remaining.length) state.ui.queueIndex = 0;
+          state.ui.showBack = false;
+          document.getElementById("editArea").classList.add("hidden");
+          saveState();
+          renderStudy();
+          showToast(`「${f.name}」へ移動`);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderListTab() {
+      const query = document.getElementById("listSearchInput").value.trim().toLowerCase();
+      const subjMap = new Map(state.subjects.map(s => [s.id, s.name]));
+      const fldMap = new Map(state.folders.map(f => [f.id, f.name]));
+
+      const filtered = state.cards.filter(c => {
+        if (c.trashed) return false;
+        if (state.ui.listSubjectId !== "ALL" && c.subjectId !== state.ui.listSubjectId) return false;
+        if (state.ui.listFolderId !== "ALL" && c.folderId !== state.ui.listFolderId) return false;
+        if (query) {
+          const hay = `${c.front}\n${c.back}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const shown = filtered.slice(0, listLimit);
+      document.getElementById("listCountLabel").textContent =
+        filtered.length > shown.length ? `${shown.length} / ${filtered.length}件表示` : `${filtered.length}件`;
+
+      const moreBtn = document.getElementById("loadMoreListBtn");
+      moreBtn.classList.toggle("hidden", filtered.length <= shown.length);
+
+      const toggleBackBtn = document.getElementById("toggleAllBacksBtn");
+      toggleBackBtn.textContent = state.ui.listShowBacks ? "裏面を隠す" : "裏面を表示";
+
+      const container = document.getElementById("listContainer");
+      if (!shown.length) {
+        container.innerHTML = `<div class="panel"><p class="muted" style="margin:0;">条件に合うカードがありません。</p></div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      shown.forEach(card => {
+        const div = document.createElement("div");
+        div.className = "list-card";
+        const subjName = subjMap.get(card.subjectId) || "";
+        const fldName = fldMap.get(card.folderId) || "";
+        div.innerHTML = `
+          <div class="list-card-top">
+            <span>${escapeHtml(subjName)} / <strong>${escapeHtml(fldName)}</strong></span>
+          </div>
+          <div class="list-front">${escapeHtml(card.front)}</div>
+          <div class="list-back ${state.ui.listShowBacks ? "" : "hidden"}">${escapeHtml(card.back)}</div>
+          <div class="list-actions">
+            <button type="button" class="sm soft" data-study="${card.id}">ここから学習</button>
+            <button type="button" class="sm" data-edit="${card.id}">編集</button>
+            <button type="button" class="sm" data-move="${card.id}">移動</button>
+            <button type="button" class="sm danger" data-trash="${card.id}">ゴミ箱</button>
+          </div>
+        `;
+        div.querySelector("[data-study]").addEventListener("click", () => {
+          state.ui.studySubjectId = card.subjectId;
+          state.ui.studyFolderId = card.folderId;
+          syncSelects();
+          rebuildQueue(false, card.id);
+          saveState();
+          switchTab("study");
+        });
+        div.querySelector("[data-edit]").addEventListener("click", () => openEditModal(card.id));
+        div.querySelector("[data-move]").addEventListener("click", () => openMoveModal(card.id));
+        div.querySelector("[data-trash]").addEventListener("click", () => {
+          card.trashed = true;
+          saveState();
+          renderListTab();
+          showToast("ゴミ箱へ移動しました");
+        });
+        container.appendChild(div);
+      });
+    }
+
+    function openEditModal(cardId) {
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      modalCardId = cardId;
+      document.getElementById("modalFront").value = card.front;
+      document.getElementById("modalBack").value = card.back;
+      document.getElementById("modalEditView").classList.remove("hidden");
+      document.getElementById("modalMoveView").classList.add("hidden");
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function openMoveModal(cardId) {
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      modalCardId = cardId;
+      document.getElementById("modalMoveCardTitle").textContent = card.front;
+      const sameSubjectFolders = getFoldersBySubject(card.subjectId);
+      const wrap = document.getElementById("modalMoveButtons");
+      wrap.innerHTML = "";
+      sameSubjectFolders.forEach(f => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "move-btn";
+        btn.textContent = f.id === card.folderId ? `${f.name}（現在）` : f.name;
+        btn.addEventListener("click", () => {
+          card.folderId = f.id;
+          saveState();
+          closeModal();
+          renderListTab();
+          showToast(`「${f.name}」へ移動しました`);
+        });
+        wrap.appendChild(btn);
+      });
+      document.getElementById("modalEditView").classList.add("hidden");
+      document.getElementById("modalMoveView").classList.remove("hidden");
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      modalCardId = null;
+      document.getElementById("modalBackdrop").classList.add("hidden");
+    }
+
+    function parseCardsText(raw) {
+      const normalized = raw.replace(/\r\n/g, "\n").trim();
+      if (!normalized) return [];
+      const blocks = normalized.split(/\n\s*\n+/);
+      const result = [];
+      for (const block of blocks) {
+        const lines = block.split("\n").map(l => l.trimEnd());
+        const front = (lines[0] || "").trim();
+        const back = lines.slice(1).join("\n").trim();
+        if (front || back) {
+          result.push({ front: front || "(表面なし)", back: back || "(裏面なし)" });
+        }
+      }
+      return result;
+    }
+
+    function renderFoldersTab() {
+      const subjectId = state.ui.manageSubjectId;
+      const folders = getFoldersBySubject(subjectId);
+      const listEl = document.getElementById("folderList");
+      listEl.innerHTML = "";
+
+      folders.forEach(f => {
+        const count = state.cards.filter(c => !c.trashed && c.folderId === f.id).length;
+        const row = document.createElement("div");
+        row.className = "folder-item";
+        row.innerHTML = `
+          <div><strong>${escapeHtml(f.name)}</strong> <span class="muted">(${count}枚)</span></div>
+          <div class="row">
+            <button type="button" data-rename="${f.id}">改名</button>
+            <button type="button" class="danger" data-del="${f.id}">削除</button>
+          </div>
+        `;
+        row.querySelector("[data-rename]").addEventListener("click", () => {
+          const nextName = prompt("新しいフォルダ名", f.name);
+          if (nextName && nextName.trim()) {
+            f.name = nextName.trim();
+            saveState();
+            syncSelects();
+            renderFoldersTab();
+            renderStudy();
+          }
+        });
+        row.querySelector("[data-del]").addEventListener("click", () => {
+          const same = getFoldersBySubject(subjectId);
+          if (same.length <= 1) {
+            alert("科目内に最低1つのフォルダが必要です。");
+            return;
+          }
+          const other = same.find(x => x.id !== f.id);
+          if (!confirm(`「${f.name}」を削除します。中のカードは「${other.name}」へ移ります。`)) return;
+          state.cards.forEach(c => { if (c.folderId === f.id) c.folderId = other.id; });
+          state.folders = state.folders.filter(x => x.id !== f.id);
+          saveState();
+          syncSelects();
+          renderFoldersTab();
+          renderStudy();
+        });
+        listEl.appendChild(row);
+      });
+
+      const trashed = state.cards.filter(c => c.trashed);
+      document.getElementById("trashCount").textContent = trashed.length;
+      const trashEl = document.getElementById("trashList");
+      trashEl.innerHTML = trashed.length ? "" : `<p class="muted" style="margin:0;">ゴミ箱は空です。</p>`;
+      trashed.slice(0, 30).forEach(c => {
+        const div = document.createElement("div");
+        div.className = "folder-item";
+        div.innerHTML = `
+          <div style="font-size:13px;">${escapeHtml(c.front)}</div>
+          <button type="button" data-restore="${c.id}">復元</button>
+        `;
+        div.querySelector("[data-restore]").addEventListener("click", () => {
+          c.trashed = false;
+          saveState();
+          renderFoldersTab();
+          renderStudy();
+        });
+        trashEl.appendChild(div);
+      });
+    }
+
+    function switchTab(tab) {
+      state.ui.activeTab = tab;
+      document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`tab-${tab}`).classList.remove("hidden");
+      document.querySelectorAll("nav.tabbar button").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      if (tab === "list") {
+        listLimit = LIST_PAGE_SIZE;
+        renderListTab();
+      }
+      if (tab === "folders") renderFoldersTab();
+      if (tab === "study") renderStudy();
+      saveState();
+    }
+
+    // イベント登録
+    document.querySelectorAll("nav.tabbar button").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("studySubjectSelect").addEventListener("change", (e) => {
+      state.ui.studySubjectId = e.target.value;
+      fillFolderSelect("studyFolderSelect", state.ui.studySubjectId, null, (val) => {
+        state.ui.studyFolderId = val;
+      });
+      rebuildQueue(false);
+      saveState();
+      renderStudy();
+    });
+
+    document.getElementById("studyFolderSelect").addEventListener("change", (e) => {
+      state.ui.studyFolderId = e.target.value;
+      rebuildQueue(false);
+      saveState();
+      renderStudy();
+    });
+
+    document.getElementById("listSubjectSelect").addEventListener("change", (e) => {
+      state.ui.listSubjectId = e.target.value;
+      state.ui.listFolderId = "ALL";
+      listLimit = LIST_PAGE_SIZE;
+      syncListFolderSelect();
+      saveState();
+      renderListTab();
+    });
+
+    document.getElementById("listFolderSelect").addEventListener("change", (e) => {
+      state.ui.listFolderId = e.target.value;
+      listLimit = LIST_PAGE_SIZE;
+      saveState();
+      renderListTab();
+    });
+
+    document.getElementById("listSearchInput").addEventListener("input", () => {
+      listLimit = LIST_PAGE_SIZE;
+      renderListTab();
+    });
+
+    document.getElementById("toggleAllBacksBtn").addEventListener("click", () => {
+      state.ui.listShowBacks = !state.ui.listShowBacks;
+      saveState();
+      renderListTab();
+    });
+
+    document.getElementById("loadMoreListBtn").addEventListener("click", () => {
+      listLimit += LIST_PAGE_SIZE;
+      renderListTab();
+    });
+
+    document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+    document.getElementById("modalMoveCloseBtn").addEventListener("click", closeModal);
+    document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modalBackdrop") closeModal();
+    });
+    document.getElementById("modalSaveEditBtn").addEventListener("click", () => {
+      const card = state.cards.find(c => c.id === modalCardId);
+      if (!card) return;
+      card.front = document.getElementById("modalFront").value.trim() || "(表面なし)";
+      card.back = document.getElementById("modalBack").value.trim() || "(裏面なし)";
+      saveState();
+      closeModal();
+      renderListTab();
+      renderStudy();
+      showToast("カードを保存しました");
+    });
+
+    document.getElementById("importSubjectSelect").addEventListener("change", (e) => {
+      fillFolderSelect("importFolderSelect", e.target.value, null);
+    });
+
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      rebuildQueue(true);
+      saveState();
+      renderStudy();
+      showToast("シャッフルしました");
+    });
+
+    document.getElementById("prevCardBtn").addEventListener("click", () => {
+      const len = getQueueCards().length;
+      if (!len) return;
+      state.ui.queueIndex = (state.ui.queueIndex - 1 + len) % len;
+      state.ui.showBack = false;
+      document.getElementById("editArea").classList.add("hidden");
+      saveState();
+      renderStudy();
+    });
+
+    document.getElementById("nextCardBtn").addEventListener("click", () => {
+      const len = getQueueCards().length;
+      if (!len) return;
+      state.ui.queueIndex = (state.ui.queueIndex + 1) % len;
+      state.ui.showBack = false;
+      document.getElementById("editArea").classList.add("hidden");
+      saveState();
+      renderStudy();
+    });
+
+    document.getElementById("flashcard").addEventListener("click", () => {
+      state.ui.showBack = !state.ui.showBack;
+      saveState();
+      renderStudy();
+    });
+
+    document.getElementById("editCardBtn").addEventListener("click", () => {
+      const queue = getQueueCards();
+      const card = queue[state.ui.queueIndex];
+      if (!card) return;
+      document.getElementById("editFront").value = card.front;
+      document.getElementById("editBack").value = card.back;
+      document.getElementById("editArea").classList.remove("hidden");
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      document.getElementById("editArea").classList.add("hidden");
+    });
+
+    document.getElementById("saveEditBtn").addEventListener("click", () => {
+      const queue = getQueueCards();
+      const card = queue[state.ui.queueIndex];
+      if (!card) return;
+      card.front = document.getElementById("editFront").value.trim() || "(表面なし)";
+      card.back = document.getElementById("editBack").value.trim() || "(裏面なし)";
+      document.getElementById("editArea").classList.add("hidden");
+      saveState();
+      renderStudy();
+      showToast("カードを保存しました");
+    });
+
+    document.getElementById("trashCardBtn").addEventListener("click", () => {
+      const queue = getQueueCards();
+      const card = queue[state.ui.queueIndex];
+      if (!card) return;
+      card.trashed = true;
+      state.ui.queue.splice(state.ui.queueIndex, 1);
+      state.ui.showBack = false;
+      saveState();
+      renderStudy();
+      showToast("ゴミ箱へ移動しました");
+    });
+
+    document.getElementById("previewBtn").addEventListener("click", () => {
+      const parsed = parseCardsText(document.getElementById("importText").value);
+      const box = document.getElementById("importPreview");
+      if (!parsed.length) {
+        box.innerHTML = `<p class="muted">取り込めるカードがありません。</p>`;
+        return;
+      }
+      box.innerHTML = `<div class="muted" style="margin-bottom:6px;">${parsed.length}枚を検出（先頭5件プレビュー）</div>` +
+        parsed.slice(0, 5).map((c, i) => `
+          <div class="preview-card">
+            <strong>#${i + 1} 表：</strong>${escapeHtml(c.front)}<br/>
+            <strong>裏：</strong>${escapeHtml(c.back)}
+          </div>
+        `).join("");
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      const subjectId = document.getElementById("importSubjectSelect").value;
+      const folderId = document.getElementById("importFolderSelect").value;
+      const parsed = parseCardsText(document.getElementById("importText").value);
+      if (!parsed.length) {
+        alert("追加する文章を入力してください。");
+        return;
+      }
+      parsed.forEach(p => {
+        state.cards.push({
+          id: uid("crd"),
+          subjectId,
+          folderId,
+          front: p.front,
+          back: p.back,
+          trashed: false
+        });
+      });
+      document.getElementById("importText").value = "";
+      document.getElementById("importPreview").innerHTML = "";
+      state.ui.studySubjectId = subjectId;
+      state.ui.studyFolderId = folderId;
+      rebuildQueue(false);
+      saveState();
+      showToast(`${parsed.length}枚を追加しました`);
+      switchTab("study");
+    });
+
+    document.getElementById("addSubjectBtn").addEventListener("click", () => {
+      const input = document.getElementById("newSubjectName");
+      const name = input.value.trim();
+      if (!name) return;
+      const subjId = uid("subj");
+      state.subjects.push({ id: subjId, name });
+      state.folders.push({ id: uid("fld"), subjectId: subjId, name: "未分類" });
+      state.ui.manageSubjectId = subjId;
+      input.value = "";
+      saveState();
+      syncSelects();
+      renderFoldersTab();
+      showToast("科目を追加しました");
+    });
+
+    document.getElementById("renameSubjectBtn").addEventListener("click", () => {
+      const subj = state.subjects.find(s => s.id === state.ui.manageSubjectId);
+      if (!subj) return;
+      const next = prompt("新しい科目名", subj.name);
+      if (next && next.trim()) {
+        subj.name = next.trim();
+        saveState();
+        syncSelects();
+        renderFoldersTab();
+        renderStudy();
+      }
+    });
+
+    document.getElementById("manageSubjectSelect").addEventListener("change", (e) => {
+      state.ui.manageSubjectId = e.target.value;
+      saveState();
+      fillMergeSelects(state.ui.manageSubjectId);
+      renderFoldersTab();
+    });
+
+    document.getElementById("addFolderBtn").addEventListener("click", () => {
+      const input = document.getElementById("newFolderName");
+      const name = input.value.trim();
+      if (!name) return;
+      state.folders.push({ id: uid("fld"), subjectId: state.ui.manageSubjectId, name });
+      input.value = "";
+      saveState();
+      syncSelects();
+      renderFoldersTab();
+      showToast("フォルダを追加しました");
+    });
+
+    document.getElementById("mergeFolderBtn").addEventListener("click", () => {
+      const srcId = document.getElementById("mergeSourceSelect").value;
+      const dstId = document.getElementById("mergeTargetSelect").value;
+      if (!srcId || !dstId || srcId === dstId) {
+        alert("統合元と統合先には別のフォルダを選んでください。");
+        return;
+      }
+      const src = state.folders.find(f => f.id === srcId);
+      const dst = state.folders.find(f => f.id === dstId);
+      if (!confirm(`「${src.name}」を「${dst.name}」に統合しますか？`)) return;
+      state.cards.forEach(c => { if (c.folderId === srcId) c.folderId = dstId; });
+      state.folders = state.folders.filter(f => f.id !== srcId);
+      if (state.ui.studyFolderId === srcId) state.ui.studyFolderId = dstId;
+      rebuildQueue(false);
+      saveState();
+      syncSelects();
+      renderFoldersTab();
+      renderStudy();
+      showToast("フォルダを統合しました");
+    });
+
+    document.getElementById("emptyTrashBtn").addEventListener("click", () => {
+      if (!confirm("ゴミ箱内のカードを完全に削除しますか？")) return;
+      state.cards = state.cards.filter(c => !c.trashed);
+      saveState();
+      renderFoldersTab();
+      showToast("ゴミ箱を空にしました");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const d = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `flashcards-backup-${d}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("JSONを書き出しました");
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      document.getElementById("jsonFileInput").click();
+    });
+
+    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, String(reader.result));
+          state = loadState();
+          rebuildQueue(false);
+          saveState();
+          syncSelects();
+          renderFoldersTab();
+          renderStudy();
+          showToast("JSONを読み込みました");
+        } catch {
+          alert("JSONの読み込みに失敗しました。");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // 初期化
+    syncSelects();
+    if (!state.ui.queue.length) rebuildQueue(false);
+    updateHeaderStats();
+    switchTab(state.ui.activeTab || "study");
+  </script>
+</body>
+</html>
+
