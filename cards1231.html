@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>自分用単語帳</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 88px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header h1 { font-size: 16px; margin: 0; }
+    .badge { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    main { max-width: 780px; margin: 0 auto; padding: 14px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    select, input[type="text"], input[type="search"], textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    textarea { min-height: 150px; line-height: 1.6; resize: vertical; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.soft { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    button.danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 18px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      cursor: pointer;
+    }
+    .card-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+    .card-side { font-size: 11px; font-weight: 700; color: var(--primary); letter-spacing: 0.04em; margin-top: 10px; }
+    .card-body { font-size: 19px; line-height: 1.7; white-space: pre-wrap; margin: 14px 0 8px; }
+    .divider { border: 0; border-top: 1px dashed var(--border); margin: 14px 0; }
+    .move-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin-top: 10px; }
+    .move-btn {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+    .folder-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      background: var(--surface-2);
+    }
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .list-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .list-front { font-weight: 700; font-size: 15px; white-space: pre-wrap; margin-bottom: 6px; }
+    .list-back { font-size: 14px; color: #374151; white-space: pre-wrap; background: var(--surface-2); padding: 8px 10px; border-radius: 8px; }
+    .list-actions { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .preview-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: var(--surface-2);
+      font-size: 13px;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 86px;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    nav.tabbar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    nav.tabbar button {
+      border: 0;
+      background: transparent;
+      border-radius: 10px;
+      padding: 8px 2px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    nav.tabbar button.active { background: var(--primary-soft); color: var(--primary); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17,24,39,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>自分用単語帳</h1>
+    <span class="badge" id="headerStats">0枚</span>
+  </header>
+
+  <main>
+    <!-- 学習タブ -->
+    <section id="tab-study">
+      <div class="panel">
+        <div class="row" style="gap: 10px;">
+          <div style="flex: 1 1 160px;">
+            <label for="studySubjectSelect">科目（大フォルダ）</label>
+            <select id="studySubjectSelect"></select>
+          </div>
+          <div style="flex: 1 1 160px;">
+            <label for="studyFolderSelect">フォルダ</label>
+            <select id="studyFolderSelect"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top: 10px; justify-content: space-between;">
+          <div class="row">
+            <button class="soft" id="shuffleBtn" type="button">シャッフル</button>
+            <button id="prevCardBtn" type="button">前へ</button>
+            <button id="nextCardBtn" type="button">次へ</button>
+          </div>
+          <span class="muted" id="studyProgress">0 / 0</span>
+        </div>
+      </div>
+
+      <div id="studyEmpty" class="panel hidden">
+        <p class="muted" style="margin: 0;">このフォルダにカードがありません。「追加」タブから一括取り込みするか、別フォルダを選んでください。</p>
+      </div>
+
+      <div id="studyCardBox" class="hidden">
+        <div class="card" id="flashcard" role="button" tabindex="0">
+          <div>
+            <div class="card-meta">
+              <span id="cardLocation"></span>
+              <span id="cardHint">タップで裏面</span>
+            </div>
+            <div class="card-side" id="cardSideLabel">表面</div>
+            <div class="card-body" id="cardFront"></div>
+            <div id="cardBackWrap" class="hidden">
+              <hr class="divider" />
+              <div class="card-side" style="color:#059669;">裏面</div>
+              <div class="card-body" id="cardBack"></div>
+            </div>
+          </div>
+          <div class="row" style="justify-content: flex-end;" onclick="event.stopPropagation();">
+            <button id="editCardBtn" type="button">編集</button>
+            <button class="danger" id="trashCardBtn" type="button">ゴミ箱</button>
+          </div>
+        </div>
+
+        <div id="moveArea" class="panel hidden" style="margin-top: 12px;">
+          <div style="font-size: 13px; font-weight: 700;">ワンクリックでフォルダ移動＋次へ（同じ科目内のみ）</div>
+          <div class="move-grid" id="moveButtons"></div>
+        </div>
+
+        <div id="editArea" class="panel hidden" style="margin-top: 12px;">
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">カードを編集</div>
+          <label for="editFront">表面</label>
+          <textarea id="editFront" style="min-height: 70px;"></textarea>
+          <label for="editBack" style="margin-top: 8px;">裏面</label>
+          <textarea id="editBack" style="min-height: 90px;"></textarea>
+          <div class="row" style="margin-top: 10px;">
+            <button class="primary" id="saveEditBtn" type="button">保存</button>
+            <button id="cancelEditBtn" type="button">キャンセル</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 一覧タブ -->
+    <section id="tab-list" class="hidden">
+      <div class="panel">
+        <div class="row" style="gap: 10px;">
+          <div style="flex: 1 1 150px;">
+            <label for="listSubjectSelect">科目</label>
+            <select id="listSubjectSelect"></select>
+          </div>
+          <div style="flex: 1 1 150px;">
+            <label for="listFolderSelect">フォルダ</label>
+            <select id="listFolderSelect"></select>
+          </
